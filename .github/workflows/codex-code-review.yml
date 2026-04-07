@@ -1,0 +1,50 @@
+name: Codex Code Review (Plain)
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+jobs:
+  codex-review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run Codex Code Review
+        id: codex-review
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.AZURE_OPENAI_API_KEY }}
+          responses-api-endpoint: ${{ secrets.AZURE_OPENAI_RESPONSES_ENDPOINT }}
+          model: gpt-5.3-codex
+          effort: high
+          sandbox: read-only
+          prompt: |
+            Review PR ${{ github.repository }}/pull/${{ github.event.pull_request.number }}.
+            Focus on bugs, regressions, security issues, and missing tests.
+            Output findings first, ordered by severity, with file/line references when possible.
+            Return a single final review message only (no progress narration).
+
+      - name: Post Codex review comment
+        if: steps.codex-review.outputs.final-message != ''
+        uses: actions/github-script@v7
+        env:
+          CODEX_FINAL_MESSAGE: ${{ steps.codex-review.outputs.final-message }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: `## Codex Code Review (Plain)\n\n${process.env.CODEX_FINAL_MESSAGE}`,
+            });

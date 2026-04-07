@@ -1,0 +1,101 @@
+name: Codex Code Review (Runtime Access)
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'PR number to review'
+        required: true
+        type: number
+
+jobs:
+  codex-review-with-runtime-access:
+    runs-on: ubuntu-latest
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.inputs.pr_number }}
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Setup Google Cloud CLI
+      - name: Setup Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          version: 'latest'
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+        continue-on-error: true
+
+      # Setup Azure CLI
+      - name: Setup Azure CLI
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+        continue-on-error: true
+
+      # Setup AWS CLI
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+        continue-on-error: true
+
+      # Setup kubectl
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: 'latest'
+
+      # Setup GKE credentials (if GCP auth succeeded)
+      - name: Get GKE credentials
+        run: |
+          gcloud container clusters get-credentials contoso-common-staging-cluster --zone us-central1-a --project ordinal-gear-425404-f7 || true
+        continue-on-error: true
+
+      # Run Codex Code Review with runtime access
+      - name: Run Codex Code Review
+        id: codex-review
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.AZURE_OPENAI_API_KEY }}
+          responses-api-endpoint: ${{ secrets.AZURE_OPENAI_RESPONSES_ENDPOINT }}
+          model: gpt-5.3-codex
+          effort: high
+          sandbox: workspace-write
+          prompt: |
+            Review PR ${{ github.repository }}/pull/${{ env.PR_NUMBER }}.
+            Use available runtime context when helpful.
+            Focus on bugs, regressions, security issues, and missing tests.
+            Output findings first, ordered by severity, with file/line references when possible.
+            Return a single final review message only (no progress narration).
+
+      - name: Post Codex review comment
+        if: steps.codex-review.outputs.final-message != ''
+        uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ env.PR_NUMBER }}
+          CODEX_FINAL_MESSAGE: ${{ steps.codex-review.outputs.final-message }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: Number(process.env.PR_NUMBER),
+              body: `## Codex Code Review (Runtime Access)\n\n${process.env.CODEX_FINAL_MESSAGE}`,
+            });
