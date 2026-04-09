@@ -9,6 +9,15 @@ import (
 var log zerolog.Logger
 
 func init() {
+	// Map zerolog level field names to GCP Cloud Logging severity values
+	zerolog.LevelFieldName = "severity"
+	zerolog.LevelInfoValue = "INFO"
+	zerolog.LevelWarnValue = "WARNING"
+	zerolog.LevelErrorValue = "ERROR"
+	zerolog.LevelFatalValue = "CRITICAL"
+	zerolog.LevelDebugValue = "DEBUG"
+	zerolog.LevelTraceValue = "DEBUG"
+
 	log = zerolog.New(os.Stdout).With().
 		Timestamp().
 		Str("pod_name", os.Getenv("POD_NAME")).
