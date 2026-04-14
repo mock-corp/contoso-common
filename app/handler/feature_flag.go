@@ -86,8 +86,8 @@ func (h *FeatureFlagHandler) UpdateFeatureFlag(w http.ResponseWriter, r *http.Re
 	}
 
 	logging.InfoWithAddr("feature_flag", "Feature flag updated", r.RemoteAddr, map[string]any{
-		"name":    resp.Name,
-		"enabled": resp.Enabled,
+		"name":  resp.Name,
+		"value": resp.Value,
 	})
 	h.respondWithJSON(w, http.StatusOK, resp)
 }

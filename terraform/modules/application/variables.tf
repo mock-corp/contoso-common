@@ -82,6 +82,12 @@ variable "service_account_key" {
   sensitive   = true
 }
 
+variable "enable_internal_lb" {
+  type        = bool
+  description = "Expose the service via a GCP internal LoadBalancer (required for cross-cluster access)"
+  default     = false
+}
+
 variable "labels" {
   type        = map(string)
   description = "Labels to apply to all resources"

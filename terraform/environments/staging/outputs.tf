@@ -52,6 +52,11 @@ output "application_service_name" {
   value       = var.enable_k8s ? "${local.name_prefix}-app" : null
 }
 
+output "application_rest_endpoint" {
+  description = "Internal REST endpoint URL for the application (for cross-cluster consumers like contoso-payment)"
+  value       = var.enable_k8s ? module.application[0].service_endpoint : null
+}
+
 # Useful Commands
 output "kubectl_config_command" {
   description = "Command to configure kubectl"

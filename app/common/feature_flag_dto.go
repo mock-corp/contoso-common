@@ -2,14 +2,14 @@ package common
 
 // FeatureFlagRequest represents a create/update request
 type FeatureFlagRequest struct {
-	Name    string `json:"name"`
-	Enabled bool   `json:"enabled"`
+	Name  string `json:"name"`
+	Value string `json:"value"`
 }
 
 // FeatureFlagResponse represents a response payload
 type FeatureFlagResponse struct {
 	Name    string `json:"name"`
-	Enabled bool   `json:"enabled"`
+	Value   string `json:"value"`
 	Message string `json:"message,omitempty"`
 }
 

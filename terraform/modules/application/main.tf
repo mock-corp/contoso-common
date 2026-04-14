@@ -214,6 +214,9 @@ resource "kubernetes_service" "app" {
     labels = merge(var.labels, {
       app = var.app_name
     })
+    annotations = var.enable_internal_lb ? {
+      "networking.gke.io/load-balancer-type" = "Internal"
+    } : {}
   }
   spec {
     selector = { app = var.app_name }
@@ -222,7 +225,7 @@ resource "kubernetes_service" "app" {
       port        = 80
       target_port = "http"
     }
-    type = "ClusterIP"
+    type = var.enable_internal_lb ? "LoadBalancer" : "ClusterIP"
   }
 
   depends_on = [

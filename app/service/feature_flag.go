@@ -7,7 +7,7 @@ import (
 	"contoso-common/logging"
 )
 
-// FeatureFlagService stores feature flags in memory as name → "true"/"false"
+// FeatureFlagService stores feature flags in memory as name → value string
 type FeatureFlagService struct {
 	mu    sync.RWMutex
 	store map[string]string
@@ -15,8 +15,13 @@ type FeatureFlagService struct {
 
 // NewFeatureFlagService creates a new in-memory feature flag service
 func NewFeatureFlagService() *FeatureFlagService {
+	store := make(map[string]string)
+	store["WorkerMemoryMiB"] = "50"
+	store["WorkerSleepMs"] = "120"
+	store["WorkerCPUIterations"] = "100"
+
 	return &FeatureFlagService{
-		store: make(map[string]string),
+		store: store,
 	}
 }
 
@@ -33,16 +38,16 @@ func (s *FeatureFlagService) CreateFeatureFlag(req *common.FeatureFlagRequest) (
 		return nil, common.NewValidationError("feature flag with this name already exists")
 	}
 
-	s.store[req.Name] = boolToString(req.Enabled)
+	s.store[req.Name] = req.Value
 
 	logging.Info("feature_flag", "Feature flag created", map[string]any{
-		"name":    req.Name,
-		"enabled": req.Enabled,
+		"name":  req.Name,
+		"value": req.Value,
 	})
 
 	return &common.FeatureFlagResponse{
 		Name:    req.Name,
-		Enabled: req.Enabled,
+		Value:   req.Value,
 		Message: "Feature flag created successfully",
 	}, nil
 }
@@ -58,8 +63,8 @@ func (s *FeatureFlagService) GetFeatureFlag(name string) (*common.FeatureFlagRes
 	}
 
 	return &common.FeatureFlagResponse{
-		Name:    name,
-		Enabled: val == "true",
+		Name:  name,
+		Value: val,
 	}, nil
 }
 
@@ -76,16 +81,16 @@ func (s *FeatureFlagService) UpdateFeatureFlag(name string, req *common.FeatureF
 		return nil, common.NewNotFoundError("feature flag")
 	}
 
-	s.store[name] = boolToString(req.Enabled)
+	s.store[name] = req.Value
 
 	logging.Info("feature_flag", "Feature flag updated", map[string]any{
-		"name":    name,
-		"enabled": req.Enabled,
+		"name":  name,
+		"value": req.Value,
 	})
 
 	return &common.FeatureFlagResponse{
 		Name:    name,
-		Enabled: req.Enabled,
+		Value:   req.Value,
 		Message: "Feature flag updated successfully",
 	}, nil
 }
@@ -98,16 +103,9 @@ func (s *FeatureFlagService) ListFeatureFlags() []*common.FeatureFlagResponse {
 	flags := make([]*common.FeatureFlagResponse, 0, len(s.store))
 	for name, val := range s.store {
 		flags = append(flags, &common.FeatureFlagResponse{
-			Name:    name,
-			Enabled: val == "true",
+			Name:  name,
+			Value: val,
 		})
 	}
 	return flags
-}
-
-func boolToString(b bool) string {
-	if b {
-		return "true"
-	}
-	return "false"
 }

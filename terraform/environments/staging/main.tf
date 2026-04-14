@@ -124,6 +124,7 @@ module "application" {
   service_account_name = module.iam[0].kubernetes_service_account_name
   replicas             = 3
   enable_k8s           = var.enable_k8s
+  enable_internal_lb   = true
 
   # Database environment - using generated values from Cloud SQL module
   db_env = {
