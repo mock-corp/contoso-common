@@ -17,8 +17,8 @@ type FeatureFlagService struct {
 func NewFeatureFlagService() *FeatureFlagService {
 	store := make(map[string]string)
 	store["WorkerMemoryMiB"] = "50"
-	store["WorkerSleepMs"] = "120"
-	store["WorkerCPUIterations"] = "100"
+	store["WorkerSleepMs"] = "500"
+	store["WorkerCPUIterations"] = "30"
 
 	return &FeatureFlagService{
 		store: store,
