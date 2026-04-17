@@ -71,10 +71,13 @@ jobs:
           cd target-repo
           git add -A
 
-          if git diff --staged --quiet; then
-            echo "No changes to promote"
-            exit 0
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: promote from xfabric-sec (${{ github.sha }})"
+            git push
+          else
+            echo "No content changes to promote"
           fi
 
-          git commit -m "chore: promote from xfabric-sec (${{ github.sha }})"
-          git push
+          # Always push tags — Terraform module sources reference seed with ?ref=<tag>
+          cd "${GITHUB_WORKSPACE}"
+          git push "https://x-access-token:${TOKEN}@github.com/cielara-sandbox-seed/contoso-common.git" --tags
