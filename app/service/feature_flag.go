@@ -19,6 +19,7 @@ func NewFeatureFlagService() *FeatureFlagService {
 	store["WorkerMemoryMiB"] = "50"
 	store["WorkerSleepMs"] = "500"
 	store["WorkerCPUIterations"] = "30"
+	store["WorkerRESTCallsPerIteration"] = "150"
 
 	return &FeatureFlagService{
 		store: store,
