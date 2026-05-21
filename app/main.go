@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -54,14 +55,21 @@ func main() {
 
 	// Setup router
 	router := chi.NewRouter()
+	router.Use(middleware.RequestID)
+	router.Use(middleware.RealIP)
 	router.Use(middleware.Recoverer)
 	router.Use(middleware.Timeout(60 * time.Second))
+
+	version := os.Getenv("APP_VERSION")
+	if version == "" {
+		version = "unknown"
+	}
 
 	router.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		logging.InfoWithAddr("health", "Health check", r.RemoteAddr, nil)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"status":"ok","service":"feature-flag-service"}`))
+		fmt.Fprintf(w, `{"status":"ok","service":"feature-flag-service","version":"%s"}`, version)
 	})
 
 	router.Post("/feature-flags", featureFlagHandler.CreateFeatureFlag)
